@@ -242,6 +242,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1 -Env cloud1-2gabc
 | 顶部找不到「云开发」按钮 | 项目没导入对，或 AppID 填成了占位符 | 第 4 步重做，确认 AppID 是 wx 开头 |
 | 一直转圈 / 提示 `env not found` | 环境 ID 填错（填成了环境名称） | 第 6 步改成 cloud 开头那串 |
 | `collection not exists` | 5 个集合没建全 | 第 7 步核对名字 |
+| 点「准备就绪」/翻格子时弹 `errCode: -501000` | 那个操作对应的云函数没部署成功（最常见是 `ready`），或部署上去的版本少了 `lib` 里的文件 | 云开发控制台 → 云函数，看有没有同名函数；右键 `cloudfunctions/ready` 再「上传并部署：云端安装依赖」。部署前在本机跑 `node scripts/sync-shared.js` + `node scripts/preflight.js` |
 | 右键云函数没有「上传并部署」 | 右键点在了 `_shared` 或文件上 | 要右键**文件夹** |
 | 每个函数都报「请在编辑器云函数根目录（cloudfunctionRoot）选择一个云环境」 | `cloudfunctions` 文件夹没绑定环境 | 右键 `cloudfunctions` →「当前环境」→ 选环境，再重传 |
 | 模拟器白屏 | 基础库版本低 | 详情 → 本地设置 → 调试基础库 选 3.5.5 以上 |
