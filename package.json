@@ -1,0 +1,9 @@
+{
+  "name": "minesweeper-duel",
+  "version": "1.0.0",
+  "description": "双人联机扫雷对战 - 微信小程序 + 云开发",
+  "private": true,
+  "scripts": {
+    "test:logic": "node tests/logic.test.js"
+  }
+}

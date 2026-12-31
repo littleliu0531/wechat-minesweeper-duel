@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="400" viewBox="0 0 500 400">
+  <defs>
+    <linearGradient id="shbg" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#1A2740"/>
+      <stop offset="1" stop-color="#0E1624"/>
+    </linearGradient>
+    <linearGradient id="cellg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8E5FA"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="400" fill="url(#shbg)"/>
+  <g stroke="#4D8DFF" stroke-width="1.4" opacity="0.13">
+    <path d="M0 0v400"/><path d="M63 0v400"/><path d="M126 0v400"/><path d="M189 0v400"/><path d="M252 0v400"/><path d="M315 0v400"/><path d="M378 0v400"/><path d="M441 0v400"/>
+    <path d="M0 0h500"/><path d="M0 60h500"/><path d="M0 120h500"/><path d="M0 180h500"/><path d="M0 240h500"/><path d="M0 300h500"/><path d="M0 360h500"/>
+  </g>
+
+  <!-- 九宫格节奏：中心一格高出，形成韵律 -->
+  <g transform="translate(250 168)">
+    <rect x="-94" y="-94" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="-28" y="-94" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="38" y="-94" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="-94" y="-28" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="-30" y="-30" width="60" height="60" rx="15" fill="url(#cellg)"/><rect x="38" y="-28" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="-94" y="38" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="-28" y="38" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/><rect x="38" y="38" width="56" height="56" rx="14" fill="#2C3D5C" opacity="0.85"/>
+    <!-- 中心旗帜 -->
+    <g transform="translate(0 -2)">
+      <rect x="-3.5" y="-22" width="7" height="43" rx="3.5" fill="#1B2436"/>
+      <path d="M3.5 -20l24 9-24 9z" fill="#FF5D6C"/>
+      <rect x="-15" y="19" width="30" height="8" rx="4" fill="#1B2436"/>
+    </g>
+  </g>
+
+  <text x="250" y="300" text-anchor="middle" font-family="PingFang SC, Helvetica, sans-serif"
+    font-size="38" font-weight="700" fill="#EEF4FF" letter-spacing="4">扫雷对决</text>
+  <text x="250" y="340" text-anchor="middle" font-family="PingFang SC, Helvetica, sans-serif"
+    font-size="21" fill="#7E90AE" letter-spacing="2">叫上好友，1 分钟开局</text>
+</svg>

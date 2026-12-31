@@ -1,0 +1,70 @@
+<view class="page" wx:if="{{room}}">
+  <!-- 对手状态条 -->
+  <view class="opp-bar">
+    <image class="opp-avatar" src="{{opp.avatar}}" mode="aspectFill" wx:if="{{opp}}" />
+    <image class="opp-avatar" src="/images/icons/user@3x.png" mode="aspectFit" wx:else />
+    <view class="col flex1">
+      <text class="opp-name">{{opp.nickName || '对手'}}</text>
+      <text class="opp-sub">
+        已翻 {{opp.revealedCount || 0}} 格 · {{opp.score || 0}} 分
+        <text wx:if="{{oppOffline}}" class="offline"> · </text><image wx:if="{{oppOffline}}" class="mini-ico inline-ico" src="/images/icons/bolt@3x.png" mode="aspectFit" /><text wx:if="{{oppOffline}}" class="offline">掉线中</text>
+      </text>
+    </view>
+    <view class="opp-score mono">{{opp.score || 0}}</view>
+  </view>
+
+  <!-- 计时 / 计数 -->
+  <view class="hud">
+    <view class="hud-item">
+      <text class="hud-num mono">{{mineCount - flagCount}}</text>
+      <view class="row gap-xs"><image class="mini-ico" src="/images/icons/mine@3x.png" mode="aspectFit" /><text class="hud-label">剩余雷数</text></view>
+    </view>
+    <view class="hud-center">
+      <text class="hud-timer mono {{timeWarn ? 'warn' : ''}}">{{remainText}}</text>
+      <view class="bar">
+        <view class="bar-fill {{timeWarn ? 'warn' : ''}}" style="width:{{remainPercent}}%"></view>
+      </view>
+    </view>
+    <view class="hud-item">
+      <text class="hud-num mono">{{me.score || 0}}</text>
+      <view class="row gap-xs"><image class="mini-ico" src="/images/icons/clock@3x.png" mode="aspectFit" /><text class="hud-label">我的分数</text></view>
+    </view>
+  </view>
+
+  <!-- 棋盘 -->
+  <view class="board-wrap">
+    <view class="board" style="{{boardStyle}}">
+      <view
+        wx:for="{{cells}}"
+        wx:key="i"
+        class="cell {{item.state}}"
+        data-i="{{item.i}}"
+        bindtap="onCellTap"
+        bindlongpress="onCellLongPress"
+      >
+        <text wx:if="{{item.state === 'num'}}" class="n n{{item.num}}">{{item.num}}</text>
+        <image wx:elif="{{item.state === 'mine'}}" class="ico-img" src="/images/icons/boom@3x.png" mode="aspectFit" />
+        <image wx:elif="{{item.state === 'flag'}}" class="ico-img" src="/images/icons/flag@3x.png" mode="aspectFit" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作 -->
+  <view class="footer-bar">
+    <view class="mode-btn {{flagMode ? 'on' : ''}}" bindtap="toggleFlagMode">
+      <image class="mode-ico" src="{{flagMode ? '/images/icons/flag@3x.png' : '/images/icons/hand@3x.png'}}" mode="aspectFit" />
+      <text class="mode-txt">{{flagMode ? '插旗模式' : '翻格模式'}}</text>
+      <view class="mode-badge" wx:if="{{flagMode}}">ON</view>
+    </view>
+    <view class="sound-btn" bindtap="toggleSound">
+      <image class="sound-ico" src="{{soundOn ? '/images/icons/sound@3x.png' : '/images/icons/mute@3x.png'}}" mode="aspectFit" />
+    </view>
+    <view class="surrender" bindtap="onSurrender">认输</view>
+  </view>
+
+  <view class="tip muted">长按格子也可快速插旗</view>
+</view>
+
+<view class="center" style="min-height:100vh" wx:else>
+  <text class="muted">正在进入对局…</text>
+</view>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B7BF5"/>
+      <stop offset="1" stop-color="#5C9BFF"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E3ECFB"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="144" height="144" fill="url(#bg)"/>
+
+  <!-- 底板格子：铺满到边缘（微信圆角遮罩下才不会出现"小方块浮在大蓝底上"） -->
+  <rect x="6" y="8" width="132" height="132" rx="30" fill="#1B4FBF" opacity="0.28"/>
+  <rect x="6" y="4" width="132" height="132" rx="30" fill="url(#tile)"/>
+
+  <!-- 旗杆 -->
+  <rect x="56" y="34" width="11" height="64" rx="5.5" fill="#1B2436"/>
+  <!-- 旗面 -->
+  <path d="M67 36l44 17-44 17z" fill="#FF4D5E"/>
+  <!-- 旗座 -->
+  <rect x="41" y="95" width="41" height="12" rx="6" fill="#1B2436"/>
+</svg>

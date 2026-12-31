@@ -1,0 +1,193 @@
+<view class="container home">
+  <!-- 顶部用户区 -->
+  <view class="header">
+    <view class="brand">
+      <view class="logo"><image class="logo-img" src="/images/brand/app-icon.png" mode="aspectFill" /></view>
+      <view class="col">
+        <text class="title">扫雷对决</text>
+        <text class="subtitle">双人实时 · 谁先拆完谁赢</text>
+      </view>
+    </view>
+
+    <view class="user-chip" bindtap="goProfile">
+      <image class="avatar" src="{{user.avatar}}" mode="aspectFill" wx:if="{{user}}" />
+      <image class="avatar" src="/images/icons/user@3x.png" mode="aspectFit" wx:else />
+      <view class="col user-info">
+        <text class="user-name">{{user.nickName || '点击设置昵称'}}</text>
+        <text class="user-rating" wx:if="{{user}}">{{user.rating}} 分 · {{rankName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 难度选择 -->
+  <view class="card">
+    <view class="row-between section-head">
+      <view class="row gap-sm"><image class="head-ico" src="/images/icons/target@3x.png" mode="aspectFit" /><text class="section-title">选择难度</text></view>
+      <text class="muted small">{{levelDesc}}</text>
+    </view>
+    <view class="level-list">
+      <view
+        wx:for="{{levels}}"
+        wx:key="key"
+        class="level-item {{level === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onLevelChange"
+      >
+        <text class="level-name">{{item.name}}</text>
+        <text class="level-desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主操作 -->
+  <view class="actions">
+    <view class="btn btn-primary btn-lg" bindtap="onQuickMatch">
+      <image class="btn-ico" src="/images/icons/targetWhite@3x.png" mode="aspectFit" />
+      <text>快速匹配</text>
+      <text class="btn-hint">自动寻找对手</text>
+    </view>
+    <view class="row gap">
+      <view class="btn btn-ghost flex1" bindtap="onCreateRoom"><image class="btn-ico-sm" src="/images/icons/doorWhite@3x.png" mode="aspectFit" /><text>创建房间</text></view>
+      <view class="btn btn-ghost flex1" bindtap="onJoinRoom"><image class="btn-ico-sm" src="/images/icons/keypadWhite@3x.png" mode="aspectFit" /><text>输入房间号</text></view>
+    </view>
+
+    <!-- 单机入口 -->
+    <view class="solo-entry" bindtap="onSolo">
+      <image class="solo-ico" src="/images/icons/bolt@3x.png" mode="aspectFit" />
+      <view class="col flex1">
+        <text class="solo-title">单机模式</text>
+        <text class="solo-sub">人机对战 / 计时挑战 / 自由练习 · 无需联网</text>
+      </view>
+      <text class="solo-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 单机选择弹层 -->
+  <view class="mask" wx:if="{{showSolo}}" bindtap="closeSolo">
+    <view class="dialog solo-dialog" catchtap="noop">
+      <text class="dialog-title">选择单机玩法</text>
+      <text class="muted small solo-note">成绩保存在本机，不计入排行榜</text>
+
+      <view class="solo-list">
+        <view
+          wx:for="{{soloModes}}"
+          wx:key="key"
+          class="solo-item {{soloMode === item.key ? 'on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSoloMode"
+        >
+          <image class="solo-item-ico" src="{{item.icon}}" mode="aspectFit" />
+          <view class="col flex1">
+            <text class="solo-item-title">{{item.name}}</text>
+            <text class="solo-item-desc">{{item.desc}}</text>
+          </view>
+          <view class="radio {{soloMode === item.key ? 'checked' : ''}}"></view>
+        </view>
+      </view>
+
+      <!-- AI 难度（仅人机对战） -->
+      <view class="ai-block" wx:if="{{soloMode === 'ai'}}">
+        <text class="block-label">AI 难度</text>
+        <view class="ai-list">
+          <view
+            wx:for="{{aiLevels}}"
+            wx:key="key"
+            class="ai-item {{aiLevel === item.key ? 'on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onAiLevel"
+          >
+            <text class="ai-name">{{item.name}}</text>
+            <text class="ai-desc">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="row gap" style="margin-top:36rpx">
+        <view class="btn btn-ghost flex1" bindtap="closeSolo">取消</view>
+        <view class="btn btn-primary flex1" bindtap="startSolo">开始</view>
+      </view>
+    </view>
+  </view>
+
+
+  <!-- 战绩简卡 -->
+  <view class="card stats" wx:if="{{user}}">
+    <view class="stat">
+      <text class="stat-num">{{user.win}}</text>
+      <text class="stat-label">胜</text>
+    </view>
+    <view class="divider-v"></view>
+    <view class="stat">
+      <text class="stat-num">{{user.lose}}</text>
+      <text class="stat-label">负</text>
+    </view>
+    <view class="divider-v"></view>
+    <view class="stat">
+      <text class="stat-num">{{user.rating}}</text>
+      <text class="stat-label">评分</text>
+    </view>
+    <view class="divider-v"></view>
+    <view class="stat">
+      <text class="stat-num">{{winRate}}%</text>
+      <text class="stat-label">胜率</text>
+    </view>
+  </view>
+
+  <!-- 排行榜 -->
+  <view class="card">
+    <view class="row-between section-head">
+      <view class="row gap-sm"><image class="head-ico" src="/images/icons/crown@3x.png" mode="aspectFit" /><text class="section-title">排行榜</text></view>
+      <view class="row gap-sm" bindtap="loadBoard"><image class="mini-ico" src="/images/icons/refresh@3x.png" mode="aspectFit" /><text class="muted small">刷新</text></view>
+    </view>
+    <view wx:if="{{board.length === 0}}" class="empty"><image class="empty-ico" src="/images/icons/empty@3x.png" mode="aspectFit" /><text class="muted small">还没有人对战过，你可以是第一个</text></view>
+    <view wx:for="{{board}}" wx:key="rank" class="rank-row">
+      <text class="rank-no {{item.rank <= 3 ? 'top' : ''}}">{{item.rank}}</text>
+      <image class="rank-avatar" src="{{item.avatar}}" mode="aspectFill" />
+      <text class="rank-name">{{item.nickName}}</text>
+      <text class="rank-score mono">{{item.rating}}</text>
+    </view>
+  </view>
+
+  <!-- 邀请好友 -->
+  <button class="share-bar" open-type="share">
+    <image class="share-ico" src="/images/icons/share@3x.png" mode="aspectFit" />
+    <text>邀请好友来对战</text>
+  </button>
+
+  <view class="footer muted">{{levelDescLong}}</view>
+</view>
+
+<!-- 输入房间号弹层 -->
+<view class="mask" wx:if="{{showJoin}}" bindtap="closeJoin">
+  <view class="dialog" catchtap="noop">
+    <text class="dialog-title">输入房间号</text>
+    <input
+      class="code-input mono"
+      type="number"
+      maxlength="6"
+      placeholder="6 位数字"
+      placeholder-class="input-ph"
+      value="{{joinCode}}"
+      bindinput="onCodeInput"
+      focus="{{showJoin}}"
+    />
+    <view class="row gap" style="margin-top:32rpx">
+      <view class="btn btn-ghost flex1" bindtap="closeJoin">取消</view>
+      <view class="btn btn-primary flex1" bindtap="confirmJoin">加入</view>
+    </view>
+  </view>
+</view>
+
+<!-- 匹配中弹层 -->
+<view class="mask" wx:if="{{matching}}">
+  <view class="dialog center-col" catchtap="noop">
+    <view class="radar">
+      <view class="radar-ring"></view>
+      <view class="radar-ring delay1"></view>
+      <view class="radar-dot"></view>
+    </view>
+    <text class="dialog-title">正在匹配对手</text>
+    <text class="muted small">已等待 {{matchSeconds}} 秒 · {{levelName}}</text>
+    <view class="btn btn-ghost" style="margin-top:40rpx;width:100%" bindtap="cancelMatch">取消匹配</view>
+  </view>
+</view>

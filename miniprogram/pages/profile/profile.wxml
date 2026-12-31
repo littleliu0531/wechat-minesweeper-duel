@@ -1,0 +1,63 @@
+<view class="container">
+  <view class="card hero-card">
+    <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image class="big-avatar" src="{{avatarUrl || defaultAvatar}}" mode="aspectFill" />
+      <view class="edit-badge">改</view>
+    </button>
+    <text class="muted small">点击头像上传微信头像</text>
+
+    <view class="pick-toggle" bindtap="onToggleHeads">
+      <text>{{showHeads ? '收起预设头像' : '选一张预设头像'}}</text>
+      <text class="pick-arrow {{showHeads ? 'up' : ''}}">⌄</text>
+    </view>
+
+    <view class="head-grid" wx:if="{{showHeads}}">
+      <view
+        wx:for="{{heads}}"
+        wx:key="*this"
+        class="head-item {{activeHead === item ? 'on' : ''}}"
+        data-head="{{item}}"
+        bindtap="onPickHead"
+      >
+        <image class="head-img" src="{{item}}" mode="aspectFill" />
+        <view class="head-tick" wx:if="{{activeHead === item}}">✓</view>
+      </view>
+    </view>
+
+    <view class="nick-row">
+      <text class="nick-label">昵称</text>
+      <input
+        class="nick-input"
+        type="nickname"
+        value="{{nickName}}"
+        placeholder="输入昵称"
+        placeholder-class="input-ph"
+        bindinput="onNickInput"
+        bindblur="onNickBlur"
+        maxlength="12"
+      />
+    </view>
+    <view class="btn btn-primary" style="width:100%;margin-top:32rpx" bindtap="onSave">保存资料</view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">战绩</text>
+    <view class="grid">
+      <view class="g-item"><text class="g-num">{{user.rating || 1000}}</text><text class="g-label">评分</text></view>
+      <view class="g-item"><text class="g-num">{{user.win || 0}}</text><text class="g-label">胜场</text></view>
+      <view class="g-item"><text class="g-num">{{user.lose || 0}}</text><text class="g-label">负场</text></view>
+      <view class="g-item"><text class="g-num">{{winRate}}%</text><text class="g-label">胜率</text></view>
+    </view>
+    <view class="rank-line">
+      <text class="muted">当前段位</text>
+      <text>{{rankName}}</text>
+    </view>
+  </view>
+
+  <view class="card about">
+    <text class="section-title">关于</text>
+    <view class="about-row"><text class="muted">版本</text><text>1.0.0</text></view>
+    <view class="about-row"><text class="muted">玩法</text><text>双人共享雷区 · 先踩雷判负</text></view>
+    <view class="about-row"><text class="muted">反馈</text><text class="muted">在体验版留言即可</text></view>
+  </view>
+</view>

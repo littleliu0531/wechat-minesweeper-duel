@@ -1,0 +1,65 @@
+<view class="page">
+  <!-- 结果标题 -->
+  <view class="hero {{isWin ? 'win' : (isDraw ? 'draw' : 'lose')}}">
+    <image class="hero-ico" src="{{isWin ? '/images/icons/trophy@3x.png' : (isDraw ? '/images/icons/draw@3x.png' : '/images/icons/boom@3x.png')}}" mode="aspectFit" />
+    <text class="hero-title">{{isWin ? '胜利' : (isDraw ? '平局' : '失败')}}</text>
+    <text class="hero-reason">{{result.winReason || ''}}</text>
+    <view class="rating-delta {{delta >= 0 ? 'up' : 'down'}}" wx:if="{{!isDraw}}">
+      <text>{{delta >= 0 ? '+' : ''}}{{delta}} 评分</text>
+    </view>
+  </view>
+
+  <!-- 双方对比 -->
+  <view class="compare">
+    <view class="side {{isWin ? 'highlight' : ''}}">
+      <image class="side-avatar" src="{{mine.avatar}}" mode="aspectFill" />
+      <text class="side-name">{{mine.nickName || '我'}}</text>
+      <text class="side-score mono">{{mine.score || 0}}</text>
+      <text class="side-label">分 · 翻 {{mine.revealedCount || 0}} 格</text>
+      <view class="tag tag-green" wx:if="{{result.winner === mySide}}">胜</view>
+      <view class="tag tag-gray" wx:elif="{{result.winner === 'draw'}}">平</view>
+      <view class="tag tag-red" wx:else>负</view>
+    </view>
+
+    <view class="compare-mid">
+      <text class="dash">—</text>
+      <text class="dur muted mono">{{durationText}}</text>
+    </view>
+
+    <view class="side {{!isWin && !isDraw ? 'highlight' : ''}}">
+      <image class="side-avatar" src="{{other.avatar}}" mode="aspectFill" />
+      <text class="side-name">{{other.nickName || '对手'}}</text>
+      <text class="side-score mono">{{other.score || 0}}</text>
+      <text class="side-label">分 · 翻 {{other.revealedCount || 0}} 格</text>
+      <view class="tag tag-green" wx:if="{{result.winner === otherSide}}">胜</view>
+      <view class="tag tag-gray" wx:elif="{{result.winner === 'draw'}}">平</view>
+      <view class="tag tag-red" wx:else>负</view>
+    </view>
+  </view>
+
+  <!-- 数据明细 -->
+  <view class="card detail">
+    <view class="detail-row">
+      <text class="muted">本局用时</text><text>{{durationText}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="muted">结束原因</text><text>{{result.winReason || '—'}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="muted">我的评分变化</text>
+      <text class="{{delta >= 0 ? 'up' : 'down'}}">{{delta >= 0 ? '+' : ''}}{{delta}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="muted">当前评分</text><text class="mono">{{myRating}}</text>
+    </view>
+  </view>
+
+  <!-- 操作 -->
+  <view class="actions">
+    <view class="btn btn-primary btn-lg" bindtap="onRematch">再来一局</view>
+    <view class="row gap">
+      <view class="btn btn-ghost flex1" bindtap="onHome">返回大厅</view>
+      <button class="btn btn-ghost flex1" open-type="share" style="margin:0">挑战好友</button>
+    </view>
+  </view>
+</view>

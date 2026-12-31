@@ -1,0 +1,9 @@
+{
+  "name": "autoSweep",
+  "version": "1.0.0",
+  "description": "定时巡检：兜底结算、清理脏数据",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

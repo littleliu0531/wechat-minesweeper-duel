@@ -1,0 +1,77 @@
+<view class="container room" wx:if="{{room}}">
+  <!-- 房间号 -->
+  <view class="code-card">
+    <text class="code-label">房间号</text>
+    <text class="code-value mono">{{room.roomCode}}</text>
+    <view class="code-actions">
+      <view class="btn btn-ghost btn-sm" bindtap="copyCode">复制房间号</view>
+      <button class="btn btn-ghost btn-sm" open-type="share" style="margin:0">分享给好友</button>
+    </view>
+  </view>
+
+  <!-- 双方席位 -->
+  <view class="versus">
+    <view class="seat {{room.players.A ? 'filled' : ''}}">
+      <image class="seat-avatar" src="{{room.players.A.avatar}}" mode="aspectFill" wx:if="{{room.players.A}}" />
+      <image class="seat-avatar" src="/images/icons/user@3x.png" mode="aspectFit" wx:else />
+      <text class="seat-name">{{room.players.A ? room.players.A.nickName : '等待中'}}</text>
+      <text class="seat-rating" wx:if="{{room.players.A}}">{{room.players.A.rating}} 分</text>
+      <view class="tag {{room.players.A.ready ? 'tag-green' : 'tag-gray'}}" wx:if="{{room.players.A}}">
+        {{room.players.A.ready ? '已准备' : '未准备'}}
+      </view>
+      <view class="host-badge" wx:if="{{room.players.A}}">房主</view>
+    </view>
+
+    <view class="vs-mark">VS</view>
+
+    <view class="seat {{room.players.B ? 'filled' : ''}}">
+      <image class="seat-avatar" src="{{room.players.B.avatar}}" mode="aspectFill" wx:if="{{room.players.B}}" />
+      <image class="seat-avatar" src="/images/icons/user@3x.png" mode="aspectFit" wx:else />
+      <text class="seat-name">{{room.players.B ? room.players.B.nickName : '等待对手...'}}</text>
+      <text class="seat-rating" wx:if="{{room.players.B}}">{{room.players.B.rating}} 分</text>
+      <view class="tag {{room.players.B.ready ? 'tag-green' : 'tag-gray'}}" wx:if="{{room.players.B}}">
+        {{room.players.B.ready ? '已准备' : '未准备'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 规则 -->
+  <view class="card rules">
+    <text class="section-title">本局设置</text>
+    <view class="rule-row">
+      <text class="muted">难度</text>
+      <text>{{levelLabel}}</text>
+    </view>
+    <view class="rule-row">
+      <text class="muted">棋盘</text>
+      <text>{{room.rows}} × {{room.cols}} · {{room.mineCount}} 雷</text>
+    </view>
+    <view class="rule-row">
+      <text class="muted">时长上限</text>
+      <text>{{room.timeLimit}} 秒</text>
+    </view>
+    <view class="rule-row">
+      <text class="muted">胜负判定</text>
+      <text class="rule-desc">谁先踩雷谁负 / 时间到比分数</text>
+    </view>
+  </view>
+
+  <!-- 操作 -->
+  <view class="bottom-actions">
+    <view class="btn btn-primary btn-lg" bindtap="onReady" wx:if="{{!myReady}}">
+      准备就绪
+    </view>
+    <view class="btn btn-ghost btn-lg" wx:else>
+      <text>已准备，等待对手…</text>
+    </view>
+    <view class="btn btn-ghost" bindtap="onLeave">离开房间</view>
+  </view>
+
+  <view class="hint muted" wx:if="{{!room.players.B}}">
+    把房间号发给好友，或点右上角「…」分享给微信好友
+  </view>
+</view>
+
+<view class="container center" style="min-height:100vh" wx:else>
+  <text class="muted">加载中…</text>
+</view>

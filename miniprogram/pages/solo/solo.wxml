@@ -1,0 +1,126 @@
+<view class="page">
+  <!-- 对战信息条 -->
+  <view class="topbar">
+    <view class="mode-chip">
+      <image class="mode-chip-ico" src="{{mode === 'ai' ? '/images/icons/bolt@3x.png' : (mode === 'timer' ? '/images/icons/clock@3x.png' : '/images/icons/hand@3x.png')}}" mode="aspectFit" />
+      <text class="mode-chip-txt">{{modeLabel}}</text>
+    </view>
+    <text class="level-chip">{{levelName}} · {{rows}}×{{cols}}</text>
+    <view class="sound-btn" bindtap="toggleSound">
+      <image class="sound-ico" src="{{soundOn ? '/images/icons/sound@3x.png' : '/images/icons/mute@3x.png'}}" mode="aspectFit" />
+    </view>
+  </view>
+
+  <!-- 对手条（仅人机对战） -->
+  <view class="opp-bar" wx:if="{{showOpp}}">
+    <image class="opp-avatar" src="/images/icons/mine@3x.png" mode="aspectFit" />
+    <view class="col flex1">
+      <text class="opp-name">{{aiName}}</text>
+      <text class="opp-sub">已翻 {{opp.revealedCount || 0}} 格 · {{opp.score || 0}} 分</text>
+    </view>
+    <view class="opp-score mono">{{opp.score || 0}}</view>
+  </view>
+
+  <!-- 计时挑战进度条 -->
+  <view class="challenge-bar" wx:if="{{mode === 'timer'}}">
+    <view class="challenge-head">
+      <text class="muted small">清空进度</text>
+      <text class="challenge-val mono">{{progressText}}</text>
+    </view>
+    <view class="bar"><view class="bar-fill green" style="width:{{progressText}}"></view></view>
+  </view>
+
+  <!-- 自由练习：仅显示计时 -->
+  <view class="free-bar" wx:if="{{mode === 'free'}}">
+    <image class="mini-ico" src="/images/icons/clock@3x.png" mode="aspectFit" />
+    <text class="mono free-time">{{elapsedText}}</text>
+    <text class="muted small">自由练习 · 不计分</text>
+  </view>
+
+  <!-- HUD -->
+  <view class="hud">
+    <view class="hud-item">
+      <text class="hud-num mono">{{remainMinesText}}</text>
+      <view class="row gap-xs"><image class="mini-ico" src="/images/icons/flag@3x.png" mode="aspectFit" /><text class="hud-label">剩余雷数</text></view>
+    </view>
+    <view class="hud-center" wx:if="{{mode !== 'free'}}">
+      <text class="hud-timer mono {{timeWarn ? 'warn' : ''}}">{{remainText}}</text>
+      <view class="bar"><view class="bar-fill {{timeWarn ? 'warn' : ''}}" style="width:{{remainPercent}}%"></view></view>
+    </view>
+    <view class="hud-center" wx:else>
+      <text class="hud-timer mono">{{elapsedText}}</text>
+      <text class="hud-label">已用时间</text>
+    </view>
+    <view class="hud-item">
+      <text class="hud-num mono">{{myScore}}</text>
+      <view class="row gap-xs"><image class="mini-ico" src="/images/icons/user@3x.png" mode="aspectFit" /><text class="hud-label">我的分数</text></view>
+    </view>
+  </view>
+
+  <!-- 棋盘 -->
+  <view class="board-wrap">
+    <view class="board" style="{{boardStyle}}">
+      <view
+        wx:for="{{cells}}"
+        wx:key="i"
+        class="cell {{item.state}}"
+        data-i="{{item.i}}"
+        bindtap="onCellTap"
+        bindlongpress="onCellLongPress"
+      >
+        <text wx:if="{{item.state === 'num'}}" class="n n{{item.num}}">{{item.num}}</text>
+        <image wx:elif="{{item.state === 'mine'}}" class="ico-img" src="/images/icons/boom@3x.png" mode="aspectFit" />
+        <image wx:elif="{{item.state === 'flag'}}" class="ico-img" src="/images/icons/flag@3x.png" mode="aspectFit" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作 -->
+  <view class="footer-bar">
+    <view class="mode-btn {{flagMode ? 'on' : ''}}" bindtap="toggleFlagMode">
+      <image class="mode-ico" src="{{flagMode ? '/images/icons/flag@3x.png' : '/images/icons/hand@3x.png'}}" mode="aspectFit" />
+      <text class="mode-txt">{{flagMode ? '插旗模式' : '翻格模式'}}</text>
+      <view class="mode-badge" wx:if="{{flagMode}}">ON</view>
+    </view>
+    <view class="surrender" bindtap="onExit">退出</view>
+  </view>
+
+  <view class="tip muted">长按格子也可快速插旗</view>
+</view>
+
+<!-- 结算浮层 -->
+<view class="overlay" wx:if="{{finishedOverlay}}" catchtap="noop">
+  <view class="result-card">
+    <image class="result-ico" src="{{resultWin ? '/images/icons/trophy@3x.png' : '/images/icons/boom@3x.png'}}" mode="aspectFit" />
+    <text class="result-title {{resultWin ? 'win' : ''}}">{{resultTitle}}</text>
+    <text class="result-sub">{{resultSub}}</text>
+
+    <view class="result-stats">
+      <view class="rs-item">
+        <text class="rs-num mono">{{myScore}}</text>
+        <text class="rs-label">我的分数</text>
+      </view>
+      <view class="rs-div"></view>
+      <view class="rs-item" wx:if="{{showOpp}}">
+        <text class="rs-num mono">{{oppScore}}</text>
+        <text class="rs-label">{{aiName}}</text>
+      </view>
+      <view class="rs-div" wx:if="{{showOpp}}"></view>
+      <view class="rs-item">
+        <text class="rs-num mono">{{elapsedText}}</text>
+        <text class="rs-label">用时</text>
+      </view>
+    </view>
+
+    <view class="best-line" wx:if="{{bestText}}">
+      <image class="mini-ico" src="/images/icons/crown@3x.png" mode="aspectFit" />
+      <text class="best-txt">{{bestText}}</text>
+    </view>
+
+    <view class="result-actions">
+      <view class="btn btn-primary btn-lg" bindtap="onRematch">再来一局</view>
+      <view class="btn btn-ghost" bindtap="onBackHome">返回首页</view>
+    </view>
+    <text class="result-note">单机成绩仅保存在本机，不计入排行榜</text>
+  </view>
+</view>

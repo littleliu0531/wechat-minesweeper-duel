@@ -1,0 +1,55 @@
+.page {
+  min-height: 100vh;
+  padding: 40rpx 32rpx 60rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 40rpx 0 48rpx;
+  position: relative;
+}
+.hero-ico { font-size: 110rpx; line-height: 1; margin-bottom: 16rpx; }
+.hero-title { font-size: 60rpx; font-weight: 800; letter-spacing: 6rpx; }
+.hero.win .hero-title { color: var(--warn); text-shadow: 0 0 40rpx rgba(255,196,77,.4); }
+.hero.lose .hero-title { color: var(--danger); }
+.hero.draw .hero-title { color: var(--text-dim); }
+.hero-reason { font-size: 24rpx; color: var(--text-dim); margin-top: 8rpx; }
+.rating-delta {
+  margin-top: 20rpx; padding: 8rpx 28rpx; border-radius: 999rpx;
+  font-size: 26rpx; font-weight: 600;
+}
+.rating-delta.up { background: rgba(255,93,108,.16); color: #ff8a94; }
+.rating-delta.down { background: rgba(34,211,166,.16); color: #4fe0bd; }
+
+.compare {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--card); border: 1rpx solid var(--line);
+  border-radius: 24rpx; padding: 32rpx 20rpx; margin-bottom: 24rpx;
+}
+.side {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx;
+  padding: 8rpx;
+  border-radius: 18rpx;
+}
+.side.highlight { background: rgba(77,141,255,.10); }
+.side-avatar { width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--bg-soft); }
+.side-name { font-size: 24rpx; max-width: 180rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-score { font-size: 44rpx; font-weight: 800; line-height: 1.1; }
+.side-label { font-size: 19rpx; color: var(--text-dim); }
+.compare-mid { display: flex; flex-direction: column; align-items: center; gap: 6rpx; padding: 0 8rpx; }
+.dash { color: var(--line); font-size: 32rpx; }
+.dur { font-size: 20rpx; }
+
+.detail { display: flex; flex-direction: column; gap: 22rpx; }
+.detail-row { display: flex; justify-content: space-between; font-size: 26rpx; }
+.up { color: #ff8a94; }
+.down { color: #4fe0bd; }
+
+.actions { margin-top: auto; display: flex; flex-direction: column; gap: 20rpx; padding-top: 32rpx; }
+.gap { gap: 20rpx; }
+.flex1 { flex: 1; }
+
+/* 图标适配 */
+.hero-ico { width: 150rpx; height: 150rpx; margin-bottom: 12rpx; }

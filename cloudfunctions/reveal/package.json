@@ -1,0 +1,9 @@
+{
+  "name": "reveal",
+  "version": "1.0.0",
+  "description": "扫雷对战云函数 - reveal",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

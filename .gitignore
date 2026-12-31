@@ -1,0 +1,16 @@
+# 微信开发者工具
+.DS_Store
+node_modules/
+miniprogram_npm/
+
+# 云函数依赖（云端安装，勿提交）
+cloudfunctions/*/node_modules/
+
+# 本地环境配置（避免泄露 AppID / 环境ID）
+project.private.config.json
+.env
+.env.local
+
+# 日志
+*.log
+npm-debug.log*

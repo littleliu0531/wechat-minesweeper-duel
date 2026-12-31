@@ -1,0 +1,9 @@
+{
+  "triggers": [
+    {
+      "name": "sweep-per-minute",
+      "type": "timer",
+      "config": "0 * * * * * *"
+    }
+  ]
+}
