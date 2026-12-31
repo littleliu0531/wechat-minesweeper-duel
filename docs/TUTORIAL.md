@@ -205,6 +205,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1 -Env cloud1-2gabc
 
 这一步只是把代码传到微信服务器，**没有审核，也不需要类目和备案**。
 
+> **关于「代码质量」面板**（工具顶部那一栏）：那是体检报告，**不影响上传和审核**，红字也不用慌。
+> 它有一条「图片和音频资源大小应不超过 200 K」，最初因为包里带着 25 个图标的三套倍率
+> 而超到 282 K，现在已把 `@1x/@2x` 和 SVG 源移出代码包、并把 PNG 压过一遍，
+> 降到 **92 K**（可跑 `node scripts/preflight.js` 复核）。剩下的「未通过」如果是这一条，
+> 说明你本地还留着旧文件，从 GitHub 重新拉一次即可。
+
 ---
 
 ## 第 11 步　设成体验版，发给朋友（3 分钟）
@@ -239,6 +245,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1 -Env cloud1-2gabc
 | 右键云函数没有「上传并部署」 | 右键点在了 `_shared` 或文件上 | 要右键**文件夹** |
 | 每个函数都报「请在编辑器云函数根目录（cloudfunctionRoot）选择一个云环境」 | `cloudfunctions` 文件夹没绑定环境 | 右键 `cloudfunctions` →「当前环境」→ 选环境，再重传 |
 | 模拟器白屏 | 基础库版本低 | 详情 → 本地设置 → 调试基础库 选 3.5.5 以上 |
+| 「代码质量」里图片音频 200K 未通过 | 包里有旧版的 `@1x/@2x`、SVG 源文件，或没重新拉代码 | 跑 `node scripts/preflight.js`，看最后两行；超了就按 [ASSETS.md](ASSETS.md) 的「重新生成」把无用倍率移出 `miniprogram/` |
 
 ---
 

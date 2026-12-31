@@ -80,7 +80,7 @@ function read(p) {
     total < LIMIT,
     total < LIMIT
       ? `最大的三个文件：${biggest.slice(0, 3).map((x) => `${x.p} ${(x.size / 1024).toFixed(0)}KB`).join('、')}`
-      : '超限，把大图移到云存储或删掉 @1x 图标'
+      : '超限，把大图移到云存储或做 PNG 量化'
   );
 }
 
@@ -164,6 +164,63 @@ function read(p) {
     `用到 ${new Set(hits.map((h) => h.split('（')[0])).size} 个需声明的隐私接口`,
     true,
     hits.length ? `${[...new Set(hits)].join('、')} —— 公众平台「设置→服务内容声明→用户隐私保护指引」需逐项声明` : '无'
+  );
+}
+
+/* 9. 图片与音频资源（开发者工具「代码质量」规则：合计 ≤ 200 KB） */
+{
+  const LIMIT = 200 * 1024;
+  const MEDIA = /\.(png|jpe?g|gif|webp|svg|mp3|wav|m4a|aac)$/i;
+  let total = 0;
+  const list = [];
+  (function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) {
+        walk(p);
+        continue;
+      }
+      if (!MEDIA.test(name)) continue;
+      total += st.size;
+      list.push({ p: path.relative(MP, p), size: st.size });
+    }
+  })(MP);
+  list.sort((a, b) => b.size - a.size);
+  const kb = (total / 1024).toFixed(1);
+  add(
+    `图片音频合计 ${kb} KB / 200 KB`,
+    total <= LIMIT,
+    total <= LIMIT
+      ? `最大的三个：${list.slice(0, 3).map((x) => `${x.p} ${(x.size / 1024).toFixed(0)}KB`).join('、')}`
+      : '会触发「代码质量」的图片和音频资源未通过。把大图移出 miniprogram/ 或做 PNG 量化'
+  );
+}
+
+/* 10. 包内不应混入 @1x / @2x / SVG 源文件（代码里全部写死 @3x，这些只占体积） */
+{
+  const extra = [];
+  (function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      if (fs.statSync(p).isDirectory()) {
+        walk(p);
+        continue;
+      }
+      if (/@2x\.[a-z]+$/i.test(name) || /\.svg$/i.test(name)) {
+        extra.push(p);
+        continue;
+      }
+      const rel = path.relative(MP, p).split(path.sep).join('/');
+      if (/\.png$/i.test(name) && !/@3x\.png$/i.test(name) && /^images\/icons\//.test(rel)) extra.push(p);
+    }
+  })(MP);
+  add(
+    '未混入 @1x/@2x/SVG 源文件',
+    extra.length === 0,
+    extra.length
+      ? `${extra.length} 个无用文件，例如 ${extra.slice(0, 3).map((x) => path.relative(MP, x).split(path.sep).join('/')).join('、')}（应放到 miniprogram/ 之外的 assets/）`
+      : ''
   );
 }
 

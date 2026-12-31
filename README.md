@@ -7,7 +7,7 @@
 - 后端：微信云开发（云函数 + 云数据库 + 云存储），**零服务器、零备案**
 - 代码量：前端约 3.7k 行，云函数 13 个
 - 测试：61 个单元测试，`node tests/*.test.js` 直接跑，无需微信环境
-- 主包体积：约 768 KB（上限 2 MB）
+- 主包体积：约 352 KB（上限 2 MB）；图片 + 音频 92 KB（开发者工具「代码质量」要求 ≤ 200 KB）
 
 ---
 
@@ -665,10 +665,13 @@ minesweeper-duel/
 │   ├── leaderboard/ quickMatch/
 │   ├── autoSweep/                 # 定时巡检（config.json 配触发器）
 │   └── （每个含 index.js + package.json + lib/）
-├── assets/brand/                  # 启动图（包外，仅上传到开发者工具）
+├── assets/                        # 包外留档（不进代码包）
+│   ├── brand/                     # 启动图 1125×2436（仅上传到开发者工具）
+│   ├── icons-src/                 # 图标 SVG 源 + @1x/@2x 低倍图
+│   └── heads-src/                 # 头像 SVG 源
 ├── scripts/
 │   ├── setup.js                   # 交互式填入 AppID / 环境 ID
-│   ├── preflight.js               # 上传前自检（8 项，退出码即结论）
+│   ├── preflight.js               # 上传前自检（10 项，退出码即结论）
 │   └── publish.ps1                # 一键部署云函数 + 上传版本
 ├── docs/ASSETS.md                 # 素材清单与设计规范
 ├── docs/TUTORIAL.md               # 傻瓜版上手教程（含前置条件）

@@ -5,34 +5,35 @@
 ## 目录结构
 
 ```
-miniprogram/
+miniprogram/                        # 打进代码包；图片 + 音频合计 92 KB（开发者工具要求 ≤ 200 KB）
 ├── images/
-│   ├── heads/                      # 8 套默认头像（200×200，SVG + PNG）
-│   │   ├── head-01.png / .svg      # 红帽工兵
-│   │   ├── head-02.png / .svg      # 护目镜
-│   │   ├── head-03.png / .svg      # 猫咪
-│   │   ├── head-04.png / .svg      # 机器人
-│   │   ├── head-05.png / .svg      # 小熊
-│   │   ├── head-06.png / .svg      # 面罩
-│   │   ├── head-07.png / .svg      # 兔子
-│   │   └── head-08.png / .svg      # 幽灵
-│   ├── brand/                      # 品牌资源
-│   │   ├── app-icon.png / .svg     # 小程序图标 144×144
-│   │   ├── splash.png / .svg       # 启动图 1125×2436
-│   │   └── share-card.png / .svg   # 分享卡片缩略图 500×400（5:4）
-│   └── icons/                      # 25 个图标，每个含 SVG + @1x/@2x/@3x PNG
-│       ├── flag.svg / flag.png / flag@2x.png / flag@3x.png
-│       └── ...
-└── audio/                          # 4 个音效（mp3，合计 16 KB）
+│   ├── heads/                      # 8 套默认头像，仅 PNG（200×200，256 色量化）
+│   ├── brand/                      # app-icon.png 144×144、share-card.png 500×400
+│   └── icons/                      # 25 个图标，**只有 @3x PNG**
+└── audio/                          # 4 个音效（mp3，共 6.6 KB）
     ├── tap.mp3
     ├── flag.mp3
     ├── boom.mp3
     └── win.mp3
+
+assets/                             # 不进代码包，只在仓库里留档备查
+├── icons-src/svg/                  # 25 个图标源文件（改色改形状用）
+├── icons-src/@1x/ @2x/             # 图标低倍图
+├── heads-src/svg/                  # 8 个头像源文件
+└── brand/                          # splash.png 启动图（1125×2436）+ 若干 SVG 源
 ```
 
-**为什么要 SVG + 三套 PNG？**
-小程序 `<image>` 支持 SVG，但安卓低版本兼容性不稳定；PNG 多倍图最保险。
-`@3x` 用于高 DPI 屏，`@1x` 用于低倍屏，微信会自动按 `@2x/@3x` 后缀适配。SVG 保留是为了你后续改色/改尺寸方便。
+**为什么包里只留 `@3x`？**
+微信的 `@2x/@3x` 自动适配，只在**引用时写不带后缀的名字**（`/images/icons/flag.png`）时生效——
+框架才会按设备像素比自己挑 `@2x` 或 `@3x`。本项目 `<image src>` 全部写死 `flag@3x.png`，
+那套机制从来没用上，`@1x`（35 KB）+ `@2x`（71 KB）+ SVG（27 KB）是纯占体积的死文件。
+
+开发者工具「代码质量」扫描里有一条硬指标：**图片和音频资源大小应不超过 200 K**。
+精简前是 282 KB（未通过），移出这些死文件 + 量化后降到 92 KB。
+
+**那为什么不用 SVG 直接显示？**
+小程序 `<image>` 支持 SVG，但安卓低版本兼容性不稳定（个别机型不渲染或糊边）；PNG 多倍图最保险。
+SVG 保留在 `assets/` 里是为了你后续改色/改尺寸方便。
 
 ## 默认头像（8 套）
 
@@ -199,12 +200,29 @@ node gen-avatars.js   # 8 套默认头像 → miniprogram/images/heads/
 node gen-brand.js     # 图标 / 启动图 / 分享卡片 → miniprogram/images/brand/ + assets/brand/
 ```
 
-生成后如需压体积：
+生成器会输出全部倍率。**跑完后要把 `@1x`、`@2x` 和 `.svg` 移出包**，否则「代码质量」又会亮红：
+
+```bash
+# 图标：只留 @3x 在包内
+mkdir -p assets/icons-src/{svg,@1x,@2x} 2>/dev/null
+mv miniprogram/images/icons/*.svg   assets/icons-src/svg/
+mv miniprogram/images/icons/*@2x.png assets/icons-src/@2x/
+for f in miniprogram/images/icons/*.png; do
+  case "$f" in *@3x.png) ;; *) mv "$f" assets/icons-src/@1x/ ;; esac
+done
+# 头像 / 品牌的 SVG 同理
+mv miniprogram/images/heads/*.svg assets/heads-src/svg/
+mv miniprogram/images/brand/*.svg assets/brand/
+```
+
+再跑 `node scripts/preflight.js`，最后两行会告诉你体积有没有回到 200 KB 以内。
+
+**压缩**：PNG 量化，256 色足够（扁平色块看不出差别），实测能省 80%
 
 ```bash
 python3 -c "
-from PIL import Image; import glob, os
-for f in glob.glob('miniprogram/images/heads/*.png'):
+from PIL import Image; import glob
+for f in glob.glob('miniprogram/images/**/*.png', recursive=True):
     Image.open(f).convert('RGBA').quantize(256, Image.FASTOCTREE).save(f, optimize=True)
 "
 ```
@@ -216,18 +234,21 @@ for f in glob.glob('miniprogram/images/heads/*.png'):
 
 | 目录 | 数量 | 体积 | 说明 |
 |---|---|---|---|
-| `images/icons/` | 25 × 4 文件 | 476 KB | SVG + @1x/@2x/@3x |
-| `images/heads/` | 8 × 2 文件 | 64 KB | PNG 已 256 色量化 |
-| `images/brand/` | 2 × 2 文件 | 20 KB | 图标 + 分享卡片 |
+| `images/icons/` | 25 | 100 KB | 仅 `@3x`，已量化 |
+| `images/heads/` | 8 | 32 KB | 200×200，已量化 |
+| `images/brand/` | 2 | 12 KB | 图标 + 分享卡片 |
 | `audio/` | 4 | 16 KB | |
-| **主包合计** | | **≈ 768 KB** | 上限 2 MB，余量充足 |
+| **图片+音频合计** | | **92 KB** | 开发者工具要求 ≤ 200 KB |
+| 主包全部 | | **352 KB** | 上限 2 MB |
 
-**启动图放在包外**：`assets/brand/splash.png`（1.2 MB）不在 `miniprogram/` 内，
-因为它只在「开发者工具 → 设置 → 启动图」上传一次，不需要进主包。
-若放进主包会直接吃掉 60% 的额度。
+**两个「包外」目录**：
+
+- `assets/brand/splash.png`（1.2 MB）——只在「开发者工具 → 设置 → 启动图」上传一次，不进包。放进主包会吃掉 60% 额度
+- `assets/icons-src/`、`assets/heads-src/` —— 源 SVG 与低倍图。代码里没引用，进包只是白占 133 KB
 
 > PNG 保存时用 256 色量化（`Image.FASTOCTREE`）。头像和图标都是扁平色块，
-> 量化后肉眼看不出差异，体积却降了 80%+。
+> 量化后肉眼看不出差异，体积却降了 80%+。校验方法是把原图与量化图合成到真实深色背景上做像素比对，
+> 平均差 < 1/255 即视为无损。
 
 ## 未包含（按需再补）
 
