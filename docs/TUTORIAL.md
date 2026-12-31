@@ -161,8 +161,12 @@ node scripts\preflight.js
 `login`、`createRoom`、`joinRoom`、`ready`、`reveal`、`flag`、`getRoom`、
 `heartbeat`、`leaveRoom`、`settle`、`leaderboard`、`quickMatch`、`autoSweep`
 
-每次右键选 **「上传并部署：云端安装依赖（不上传 node_modules）」**，等右下角进度提示消失再做下一个。
+每个右键选 **「上传并部署：云端安装依赖（不上传 node_modules）」**，等右下角进度提示消失再做下一个。
 13 个点完大约 6 分钟。
+
+> `autoSweep` 还带一个定时触发器（它目录里的 `config.json`）。部署完这个函数后，**再右键它一次 →
+> 「上传触发器」**（或者去云开发控制台 → 云函数 → autoSweep → 触发器，手动建一个每分钟的定时任务）。
+> 不建也能玩，但掉线判负、过期房间清理不会自动跑。
 
 > `_shared` 那个文件夹**不要**部署，它只是源码副本。
 
