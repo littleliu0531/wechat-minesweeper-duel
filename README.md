@@ -26,6 +26,8 @@
 
 > 素材（图标 / 音效）的清单、尺寸、替换位置与设计规范见 **[docs/ASSETS.md](docs/ASSETS.md)**。
 >
+> **完全没做过小程序？** 从头到尾照点一遍的版本在 **[docs/TUTORIAL.md](docs/TUTORIAL.md)**（含前置条件清单）。
+>
 > **能不能上架、怎么上架**——游戏内容必须走小游戏账号这个坎，以及体验版 / 上架两条路的成本与步骤，
 > 见 **[docs/RELEASE.md](docs/RELEASE.md)**。
 
@@ -665,9 +667,11 @@ minesweeper-duel/
 │   └── （每个含 index.js + package.json + lib/）
 ├── assets/brand/                  # 启动图（包外，仅上传到开发者工具）
 ├── scripts/
+│   ├── setup.js                   # 交互式填入 AppID / 环境 ID
 │   ├── preflight.js               # 上传前自检（8 项，退出码即结论）
 │   └── publish.ps1                # 一键部署云函数 + 上传版本
 ├── docs/ASSETS.md                 # 素材清单与设计规范
+├── docs/TUTORIAL.md               # 傻瓜版上手教程（含前置条件）
 ├── docs/RELEASE.md                # 发布路径、材料、驳回对照
 └── tests/
     ├── logic.test.js              # 11 项算法单测
