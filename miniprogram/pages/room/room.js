@@ -87,6 +87,11 @@ Page({
   },
 
   async onReady() {
+    const room = this.data.room;
+    if (room && !room.players.B) {
+      wx.showToast({ title: '等对手进入房间后再准备', icon: 'none' });
+      return;
+    }
     try {
       wx.vibrateShort({ type: 'light' });
       await api.ready(this.data.roomId);

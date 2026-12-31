@@ -19,7 +19,7 @@ exports.main = async (event = {}) => {
     if (room.status === 'playing' || room.status === 'finished') {
       return ok({ room: sanitizeRoom(room, openid) });
     }
-    if (!room.players.B) return fail('对手还没进来');
+    if (!room.players.B) return fail('对手还没进来，等对方加入房间后再准备');
 
     const side = room.players.A.openid === openid ? 'A' : room.players.B.openid === openid ? 'B' : null;
     if (!side) return fail('你不在这个房间里', 403);
