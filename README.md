@@ -6,7 +6,7 @@
 - 前端：微信小程序原生（无第三方框架，`lazyCodeLoading` 开启）
 - 后端：微信云开发（云函数 + 云数据库 + 云存储），**零服务器、零备案**
 - 代码量：前端约 3.7k 行，云函数 13 个
-- 测试：61 个单元测试，`node tests/*.test.js` 直接跑，无需微信环境
+- 测试：82 个单元测试，`node tests/*.test.js` 直接跑，无需微信环境
 - 主包体积：约 352 KB（上限 2 MB）；图片 + 音频 92 KB（开发者工具「代码质量」要求 ≤ 200 KB）
 
 ---
@@ -94,6 +94,8 @@ node tests/settle.test.js    # 16 项：踩雷优先级、清空/超时判定、
 node tests/ai.test.js        #  9 项：AI 合法性、不看底牌、三档难度梯度
 node tests/solo.test.js      # 14 项：单机三模式流程、记录存取
 node tests/avatar.test.js    # 11 项：头像资源齐全、散列稳定、兜底优先级
+node tests/firstclick.test.js # 8 项：第一下点任意格都不是雷（单机 + 联机）、空盘不算清空
+node tests/fnload.test.js    # 13 项：13 个云函数能否被正常 require（防缺文件）
 ```
 
 ---
@@ -307,18 +309,25 @@ waiting ──B加入──> ready ──双方ready──> playing ──踩雷
    └──A离开──> closed └──B离开──> waiting    └──异常──> closed
 ```
 
-### 4.3 开局：首点保护
+### 4.3 开局：不预翻，第一下保证不是雷
 
 ```js
 // utils/minesweeper.js
 createBoard(rows, cols, mines, firstIndex)
 ```
 
-1. 以随机格 `firstIndex` 为中心，把它和周围 8 格加入 `safe` 集合
+1. 以 `firstIndex`（**玩家点的那一格**）为中心，把它和周围 8 格加入 `safe` 集合
 2. 从剩余格子里 Fisher-Yates 洗牌取前 `mineCount` 个布雷
 3. 计算数字盘
 
-**为什么要首点保护？** 经典扫雷允许首点中雷；联机对战中「开局一击致命」体验极差，且会让对局时长方差过大。保护后保证开局至少展开一片空白。
+**`firstIndex` 由玩家点的那一下决定。** 开房时不生成雷区（`mines` / `numbers` 都是空数组），
+等第一次翻格，`reveal` 云函数（单机是 `engine.reveal`）才拿这次点击的下标当 `firstIndex` 生成棋盘。
+所以既不会替玩家预翻格子，又保证**第一下点哪儿都不是雷**，还会顺带展开一片空白。
+
+> 早期版本在开局时用一个随机格生成棋盘，还自动翻开一格 —— 那个自动翻开的格子不在保护区内，
+> 有约 14% 概率开局就炸。现在改成「首点懒生成」，这个坑没了（`tests/firstclick.test.js` 锁住）。
+
+**为什么要首点保护？** 经典扫雷允许首点中雷；对战中「开局一击致命」体验极差，且会让对局时长方差过大。
 
 ### 4.4 翻格：泛洪展开 + 乐观锁
 
@@ -464,8 +473,8 @@ deltaA  = round(K * (scoreA - expectA))    // scoreA: 胜=1 平=0.5 负=0
 
 ```js
 const E = require('../../utils/engine');
-const state = E.newGame(level, firstIndex, 'A');
-E.reveal(state, 'A', index);
+const state = E.newGame(level);      // 不传 firstIndex → 第一次 reveal 时按点击格生成雷区
+E.reveal(state, 'A', index);         // 首点必安全
 E.judge(state, Date.now(), { timeLimit });
 ```
 
@@ -484,9 +493,11 @@ node tests/settle.test.js
 node tests/ai.test.js
 node tests/solo.test.js
 node tests/avatar.test.js
+node tests/firstclick.test.js
+node tests/fnload.test.js
 ```
 
-预期输出（合计 **61 通过, 0 失败**）：
+预期输出（合计 **82 通过, 0 失败**）：
 
 | 文件 | 数量 | 覆盖 |
 |---|---|---|
@@ -495,6 +506,8 @@ node tests/avatar.test.js
 | `ai.test.js` | 9 | AI 合法性、不看底牌、难度梯度 |
 | `solo.test.js` | 14 | 单机三模式流程、记录存取 |
 | `avatar.test.js` | 11 | 头像资源、散列稳定性、兜底优先级 |
+| `firstclick.test.js` | 8 | 首点必安全（单机 + 联机）、空盘不算清空 |
+| `fnload.test.js` | 13 | 云函数加载自检（缺 lib 直接拦） |
 
 `logic.test.js` 覆盖：
 
@@ -672,6 +685,7 @@ minesweeper-duel/
 ├── scripts/
 │   ├── setup.js                   # 交互式填入 AppID / 环境 ID
 │   ├── preflight.js               # 上传前自检（10 项，退出码即结论）
+│   ├── sync-shared.js             # 把 _shared/ 按 require 同步进各云函数 lib/
 │   └── publish.ps1                # 一键部署云函数 + 上传版本
 ├── docs/ASSETS.md                 # 素材清单与设计规范
 ├── docs/TUTORIAL.md               # 傻瓜版上手教程（含前置条件）
@@ -681,7 +695,9 @@ minesweeper-duel/
     ├── settle.test.js             # 16 项结算判定单测
     ├── ai.test.js                 # 9 项 AI 行为单测
     ├── solo.test.js               # 14 项单机流程单测
-    └── avatar.test.js             # 11 项头像资源与分配单测
+    ├── avatar.test.js             # 11 项头像资源与分配单测
+    ├── firstclick.test.js         # 8 项首点安全单测（单机 engine + 联机 reveal）
+    └── fnload.test.js             # 13 项云函数加载自检
 ```
 
 ---
@@ -693,8 +709,8 @@ minesweeper-duel/
 | `login` | `{profile}` | `{user, openid}` | 静默登录，初始化用户 |
 | `createRoom` | `{level, profile}` | `{room, roomId}` | 建房，清理旧房间 |
 | `joinRoom` | `{roomCode, profile}` | `{room}` | 加入，幂等 |
-| `ready` | `{roomId}` | `{room}` | 双人 ready 后发牌开局 |
-| `reveal` | `{roomId, index, elapsed}` | `{room, opened, hitMine, cleared}` | 翻格（乐观锁） |
+| `ready` | `{roomId}` | `{room}` | 双人 ready 后开局（不布雷，留到首点生成） |
+| `reveal` | `{roomId, index, elapsed}` | `{room, opened, hitMine, cleared}` | 翻格（乐观锁；首次翻格时按点击格生成雷区） |
 | `flag` | `{roomId, index}` | `{room, flagged}` | 插旗切换 |
 | `getRoom` | `{roomId}` / `{roomCode}` | `{room, serverTime}` | 轮询 + 心跳 |
 | `heartbeat` | `{roomId}` | `{side, otherOnline}` | 轻量心跳 |
