@@ -66,6 +66,7 @@ Page({
     resultWin: false,
     bestText: '',
     progressText: '',
+    started: false,
   },
 
   /* ================= 生命周期 ================= */
@@ -109,27 +110,19 @@ Page({
   /* ================= 开局 ================= */
   startGame() {
     const level = M.LEVELS[this.data.level];
-    const state = E.newGame(level, undefined, 'A');
 
-    // 首个安全格：随机翻开一格作为起始点，避免开局瞪眼
-    const first = Math.floor(Math.random() * level.rows * level.cols);
-    state.startAt = Date.now();
-    E.reveal(state, 'A', first);
+    // 不预翻任何格子：棋盘（雷区）在玩家点第一下时才生成，
+    // engine 会以「他点的那一格」为安全中心布雷，保证第一下不是雷。
+    // 计时也从第一下点击开始，没点之前不算时间。
+    const state = E.newGame(level);
+    state.startAt = 0;
 
     this.state = state;
     this.aiPending = false;
     this.aiTimer = null;
-    this.startAtMs = state.startAt;
-    this.initialMineCells = this.countMineCells(state);
 
     this.syncView();
     this.startTimers();
-  },
-
-  countMineCells(state) {
-    let n = 0;
-    for (let i = 0; i < state.numbers.length; i++) if (state.numbers[i] === -1) n++;
-    return n;
   },
 
   restart() {
@@ -206,6 +199,7 @@ Page({
       oppScore: st.players.B.score,
       boardStyle: `width:${st.cols * (cellSize + gap) - gap}rpx;grid-template-columns:repeat(${st.cols}, ${cellSize}rpx);gap:${gap}rpx;`,
       progressText: `${Math.min(100, progress)}%`,
+      started: !!st.startAt,
       me: { score: st.players.A.score, revealedCount: st.players.A.revealedCount },
       opp: {
         score: st.players.B.score,
@@ -264,6 +258,8 @@ Page({
     }
 
     audio.play('tap');
+    // 第一下点击才开始计时（未点之前 remain 是满的，不会误判超时）
+    if (!st.startAt) st.startAt = Date.now();
     const r = E.reveal(st, 'A', i);
     if (!r.ok) return;
 
