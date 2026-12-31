@@ -193,6 +193,7 @@ node scripts/preflight.js                      # 上传前自检，全绿才继�
 
 | 现象 | 原因 |
 |---|---|
+| `请在编辑器云函数根目录（cloudfunctionRoot）选择一个云环境` | IDE 里没给 `cloudfunctions` 目录绑定环境：右键该目录 →「当前环境」→ 选环境 |
 | `Missing required argument: env` | `cloud functions` 系列漏了 `-Env` |
 | 输出全乱码但能看到 `true/false` | GBK/UTF-8 冲突，属正常，看 `true` 那列 |
 | `Command blocked for security` | 从 Git Bash 调了 `cmd.exe`，改用 PowerShell |

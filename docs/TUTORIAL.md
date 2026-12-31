@@ -135,7 +135,10 @@ node scripts\preflight.js
 2. 点集合列表上方的「+」，输入 `users`，确定
 3. 重复 4 次，把 `rooms`、`games`、`matches`、`matchQueue` 也建上
 
-权限新建时默认是「仅创建者可读写」，**保持默认就行**（云函数是管理员身份，不受这个限制）。
+权限：下拉里要选 **「仅创建者可读写」**。有些版本的默认勾选是「读取全部数据，修改本人数据」，
+**那个要改掉**——本项目客户端一行数据库代码都没有，全部走云函数（云函数是管理员身份，不受集合权限限制），
+所以收紧到最严不影响功能；而「读取全部数据」等于把所有玩家的 openid、昵称、战绩开放给
+任何能改造客户端的人读到。
 
 > 名字必须一字不差，全小写。漏建或打错，模拟器里第一次进首页就会登录失败。
 
@@ -143,9 +146,17 @@ node scripts\preflight.js
 
 ## 第 8 步　部署 13 个云函数（6 分钟）
 
+**先做一件事：给云函数目录绑定环境。** 不做这一步，每个函数都会报
+「请在编辑器云函数根目录（cloudfunctionRoot）选择一个云环境」。
+
+左边文件树里**右键 `cloudfunctions` 这个文件夹**（不是里面的函数）→ 选「当前环境」→
+在子菜单里点你第 5 步建的那个环境。绑定成功后，文件夹名字旁边会带环境标记。
+
+> 右键菜单里环境列表是空的 → 说明第 5 步没建成，回第 5 步先开通。
+
 **方法 A：鼠标点（不用装任何东西）**
 
-左边文件树展开 `cloudfunctions`，对下面这 13 个文件夹**逐个右键**：
+对下面这 13 个文件夹**逐个右键**：
 
 `login`、`createRoom`、`joinRoom`、`ready`、`reveal`、`flag`、`getRoom`、
 `heartbeat`、`leaveRoom`、`settle`、`leaderboard`、`quickMatch`、`autoSweep`
@@ -222,6 +233,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1 -Env cloud1-2gabc
 | 一直转圈 / 提示 `env not found` | 环境 ID 填错（填成了环境名称） | 第 6 步改成 cloud 开头那串 |
 | `collection not exists` | 5 个集合没建全 | 第 7 步核对名字 |
 | 右键云函数没有「上传并部署」 | 右键点在了 `_shared` 或文件上 | 要右键**文件夹** |
+| 每个函数都报「请在编辑器云函数根目录（cloudfunctionRoot）选择一个云环境」 | `cloudfunctions` 文件夹没绑定环境 | 右键 `cloudfunctions` →「当前环境」→ 选环境，再重传 |
 | 模拟器白屏 | 基础库版本低 | 详情 → 本地设置 → 调试基础库 选 3.5.5 以上 |
 
 ---
