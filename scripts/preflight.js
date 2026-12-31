@@ -98,26 +98,51 @@ function read(p) {
   add(`${dirs.length} 个云函数结构完整`, bad.length === 0, bad.join('；'));
 }
 
-/* 6. lib 副本与 _shared 是否一致（防止改了共享代码忘了同步） */
+/* 6. 云函数 require 的 lib 模块必须齐全，且与 _shared 内容一致
+      （少一个文件，云函数会在运行时直接挂掉，调用端只看到 -501000 / 函数执行失败） */
 {
   const sharedDir = path.join(CF, '_shared');
   const shared = fs.existsSync(sharedDir) ? fs.readdirSync(sharedDir).filter((f) => f.endsWith('.js')) : [];
+  const names = new Set(shared.map((f) => f.replace(/\.js$/, '')));
   const hash = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+  const missing = [];
   const drift = [];
+  let checked = 0;
   for (const d of fs.readdirSync(CF)) {
     if (d === '_shared') continue;
-    const libDir = path.join(CF, d, 'lib');
-    if (!fs.existsSync(libDir)) continue;
-    for (const f of fs.readdirSync(libDir)) {
-      const src = path.join(sharedDir, f);
-      if (!fs.existsSync(src)) continue;
-      if (hash(src) !== hash(path.join(libDir, f))) drift.push(`${d}/${f}`);
+    const entry = path.join(CF, d, 'index.js');
+    if (!fs.existsSync(entry)) continue;
+    const src = fs.readFileSync(entry, 'utf8');
+    const re = /require\(\s*['"]\.\/lib\/([\w.-]+?)(?:\.js)?['"]\s*\)/g;
+    const need = new Set();
+    let m;
+    while ((m = re.exec(src))) need.add(m[1]);
+    for (const name of need) {
+      checked++;
+      if (!names.has(name)) {
+        missing.push(`${d} 需要 lib/${name}.js，_shared 里没有`);
+        continue;
+      }
+      const target = path.join(CF, d, 'lib', `${name}.js`);
+      if (!fs.existsSync(target)) {
+        missing.push(`${d}/lib/${name}.js`);
+      } else if (hash(path.join(sharedDir, `${name}.js`)) !== hash(target)) {
+        drift.push(`${d}/${name}.js`);
+      }
     }
   }
+  const ok = missing.length === 0 && drift.length === 0;
   add(
-    `lib 副本与 _shared（${shared.length} 个源文件）一致`,
-    drift.length === 0,
-    drift.length ? `不一致：${drift.slice(0, 6).join('、')}${drift.length > 6 ? ' …' : ''}，先跑 bash cloudfunctions/sync_shared.sh` : ''
+    `云函数 lib 依赖齐全且与 _shared 一致（共校 ${checked} 处引用）`,
+    ok,
+    ok
+      ? ''
+      : [
+          missing.length ? `缺失：${missing.slice(0, 6).join('、')}${missing.length > 6 ? ' …' : ''}` : '',
+          drift.length ? `不一致：${drift.slice(0, 6).join('、')}${drift.length > 6 ? ' …' : ''}` : '',
+        ]
+          .filter(Boolean)
+          .join('；') + ' → 跑 node scripts/sync-shared.js，然后重新上传这些云函数'
   );
 }
 
