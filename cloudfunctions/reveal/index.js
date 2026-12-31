@@ -7,7 +7,7 @@
  * 若发现 version 变化则重读重算，最多重试 3 次。
  */
 const { db, COLL, ok, fail, getOpenId, sanitizeRoom } = require('./lib/common');
-const { floodReveal, isCleared } = require('./lib/minesweeper');
+const { floodReveal, isCleared, createBoard } = require('./lib/minesweeper');
 
 const MAX_RETRY = 3;
 
@@ -36,7 +36,20 @@ async function doReveal(roomId, openid, index, elapsed) {
       return { room: sanitizeRoom(room, openid), opened: [], hitMine: false, cleared: false, noop: true, reason: 'flagged' };
     }
 
-    const isMine = room.numbers[index] === -1;
+    // 首点懒生成：房间还没有雷区（ready 只开了局，没布雷）时，
+    // 以这一格为安全中心生成 —— 这一格连同周围 8 格无雷，
+    // 谁先点、点哪儿，第一下都一定是安全的。
+    let numbers = room.numbers;
+    let mines = room.mines;
+    let needBoard = false;
+    if (!numbers || !numbers.length) {
+      const board = createBoard(room.rows, room.cols, room.mineCount, index);
+      numbers = board.numbers;
+      mines = board.mines;
+      needBoard = true;
+    }
+
+    const isMine = numbers[index] === -1;
     let opened = [];
     let hitMine = false;
 
@@ -45,10 +58,10 @@ async function doReveal(roomId, openid, index, elapsed) {
       revealed[index] = 1;
       opened = [index];
     } else {
-      opened = floodReveal(room.numbers, room.rows, room.cols, index, revealed);
+      opened = floodReveal(numbers, room.rows, room.cols, index, revealed);
     }
 
-    const myRevealed = opened.filter((i) => room.numbers[i] !== -1).length;
+    const myRevealed = opened.filter((i) => numbers[i] !== -1).length;
     const myScore = myRevealed * 10 + (room.players[side].score || 0);
 
     const now = Date.now();
@@ -63,7 +76,12 @@ async function doReveal(roomId, openid, index, elapsed) {
       version: (room.version || 0) + 1,
     };
 
-    const cleared = isCleared(room.numbers, revealed);
+    if (needBoard) {
+      patch.numbers = numbers;
+      patch.mines = mines;
+    }
+
+    const cleared = isCleared(numbers, revealed);
     if (cleared || hitMine) {
       patch.draftEnd = true;   // 标记需要结算，由 settle 处理或此处直接结算
     }

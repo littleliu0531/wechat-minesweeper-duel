@@ -62,6 +62,7 @@ exports.main = async (event = {}) => {
       startAt: 0,
       endAt: 0,
       winner: null,
+      version: 0,                 // 乐观锁版本号，reveal 每次写入 +1
       createdAt: now,
       updatedAt: now,
       heartbeatA: now,

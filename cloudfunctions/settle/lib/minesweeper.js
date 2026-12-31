@@ -117,8 +117,14 @@ function countRevealedSafe(revealed, numbers) {
   return n;
 }
 
-/** 共享棋盘是否已全部扫完 */
+/**
+ * 共享棋盘是否已全部扫完
+ *
+ * 空盘（雷区还没生成，也就是玩家还没点第一下）一律视为「未清空」，
+ * 否则对局刚开始就会被判成“扫清雷区”。
+ */
 function isCleared(numbers, revealed) {
+  if (!numbers || !numbers.length) return false;
   for (let i = 0; i < numbers.length; i++) {
     if (numbers[i] !== -1 && !revealed[i]) return false;
   }

@@ -1,10 +1,12 @@
 /**
  * ready —— 玩家准备 / 开始对局
  * 入参: { roomId }
- * 两人都 ready 后：生成雷区，status -> playing
+ * 两人都 ready 后：status -> playing
+ *
+ * 注意：这里**故意不生成雷区**。雷区留到第一次翻格时，由 reveal 按
+ * 玩家点的那一格作为安全中心生成，保证「第一下点的位置一定不是雷」。
  */
 const { db, COLL, _, ok, fail, getOpenId, sanitizeRoom } = require('./lib/common');
-const { createBoard } = require('./lib/minesweeper');
 
 exports.main = async (event = {}) => {
   const openid = getOpenId();
@@ -31,15 +33,16 @@ exports.main = async (event = {}) => {
     const otherReady = !!room.players[other].ready;
 
     if (myReady && otherReady) {
-      // 双方准备完毕，正式开局
-      const firstIndex = Math.floor(Math.random() * room.rows * room.cols);
-      const board = createBoard(room.rows, room.cols, room.mineCount, firstIndex);
+      // 双方准备完毕，正式开局。
+      // mines / numbers 先清空 —— 第一次翻格时由 reveal 按点击位置生成，
+      // 这样谁先点、点哪里，那一下都一定是安全的。
       patch.status = 'playing';
-      patch.mines = board.mines;
-      patch.numbers = board.numbers;
+      patch.mines = [];
+      patch.numbers = [];
       patch.revealed = new Array(room.rows * room.cols).fill(0);
       patch.mineMark = new Array(room.rows * room.cols).fill(0);
       patch.startAt = now;
+      patch.version = 0;          // 开启 reveal 的乐观锁（从 0 开始计数）
       patch['players.A.score'] = 0;
       patch['players.B.score'] = 0;
       patch['players.A.revealedCount'] = 0;
