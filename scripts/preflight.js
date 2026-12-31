@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+/**
+ * preflight.js —— 上传前的本地自检，不依赖微信环境
+ *
+ *   node scripts/preflight.js
+ *
+ * 退出码 0 = 可以上传；1 = 有必修项没通过。
+ * 只读，不会改任何文件。
+ */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = path.resolve(__dirname, '..');
+const MP = path.join(ROOT, 'miniprogram');
+const CF = path.join(ROOT, 'cloudfunctions');
+
+const rows = [];
+const add = (title, ok, detail = '') => rows.push({ title, ok, detail });
+
+function read(p) {
+  return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+}
+
+/* 1. AppID */
+{
+  const cfg = JSON.parse(read(path.join(ROOT, 'project.config.json')) || '{}');
+  const appid = cfg.appid || '';
+  const valid = /^wx[0-9a-f]{16}$/.test(appid);
+  add(
+    'project.config.json 的 appid',
+    valid,
+    valid ? appid : `当前「${appid}」，需替换为 wx 开头的 18 位 AppID`
+  );
+}
+
+/* 2. 云开发环境 ID */
+{
+  const s = read(path.join(MP, 'app.js'));
+  const m = s.match(/env:\s*'([^']*)'/);
+  const env = m ? m[1] : '';
+  const valid = !!env && env !== 'YOUR_ENV_ID';
+  add('app.js 的云开发环境 ID', valid, valid ? env : `当前「${env}」，需替换为真实环境 ID`);
+}
+
+/* 3. 页面文件齐全 */
+{
+  const app = JSON.parse(read(path.join(MP, 'app.json')) || '{}');
+  const pages = app.pages || [];
+  const missing = [];
+  for (const p of pages) {
+    for (const ext of ['.js', '.wxml']) {
+      if (!fs.existsSync(path.join(MP, p + ext))) missing.push(p + ext);
+    }
+  }
+  add(`app.json 注册的 ${pages.length} 个页面`, missing.length === 0, missing.join('、'));
+}
+
+/* 4. 主包体积（上限 2 MB） */
+{
+  const LIMIT = 2 * 1024 * 1024;
+  let total = 0;
+  const biggest = [];
+  (function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) {
+        walk(p);
+      } else {
+        total += st.size;
+        biggest.push({ p: path.relative(MP, p), size: st.size });
+      }
+    }
+  })(MP);
+  biggest.sort((a, b) => b.size - a.size);
+  const mb = (total / 1024 / 1024).toFixed(2);
+  add(
+    `主包体积 ${mb} MB / 2 MB`,
+    total < LIMIT,
+    total < LIMIT
+      ? `最大的三个文件：${biggest.slice(0, 3).map((x) => `${x.p} ${(x.size / 1024).toFixed(0)}KB`).join('、')}`
+      : '超限，把大图移到云存储或删掉 @1x 图标'
+  );
+}
+
+/* 5. 云函数结构 */
+{
+  const dirs = fs
+    .readdirSync(CF)
+    .filter((d) => d !== '_shared' && fs.statSync(path.join(CF, d)).isDirectory());
+  const bad = [];
+  for (const d of dirs) {
+    const p = path.join(CF, d);
+    if (!fs.existsSync(path.join(p, 'index.js'))) bad.push(`${d}: 缺 index.js`);
+    if (!fs.existsSync(path.join(p, 'package.json'))) bad.push(`${d}: 缺 package.json`);
+  }
+  add(`${dirs.length} 个云函数结构完整`, bad.length === 0, bad.join('；'));
+}
+
+/* 6. lib 副本与 _shared 是否一致（防止改了共享代码忘了同步） */
+{
+  const sharedDir = path.join(CF, '_shared');
+  const shared = fs.existsSync(sharedDir) ? fs.readdirSync(sharedDir).filter((f) => f.endsWith('.js')) : [];
+  const hash = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+  const drift = [];
+  for (const d of fs.readdirSync(CF)) {
+    if (d === '_shared') continue;
+    const libDir = path.join(CF, d, 'lib');
+    if (!fs.existsSync(libDir)) continue;
+    for (const f of fs.readdirSync(libDir)) {
+      const src = path.join(sharedDir, f);
+      if (!fs.existsSync(src)) continue;
+      if (hash(src) !== hash(path.join(libDir, f))) drift.push(`${d}/${f}`);
+    }
+  }
+  add(
+    `lib 副本与 _shared（${shared.length} 个源文件）一致`,
+    drift.length === 0,
+    drift.length ? `不一致：${drift.slice(0, 6).join('、')}${drift.length > 6 ? ' …' : ''}，先跑 bash cloudfunctions/sync_shared.sh` : ''
+  );
+}
+
+/* 7. 图片引用完整性 */
+{
+  const missing = new Set();
+  (function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      if (fs.statSync(p).isDirectory()) {
+        walk(p);
+        continue;
+      }
+      if (!/\.(wxml|js|wxss|json)$/.test(name)) continue;
+      const s = fs.readFileSync(p, 'utf8');
+      const re = /['"](\/images\/[^'"\s]+\.(?:png|jpg|svg))['"]/g;
+      let m;
+      while ((m = re.exec(s))) {
+        if (!fs.existsSync(path.join(MP, m[1].slice(1)))) missing.add(`${path.relative(MP, p)} → ${m[1]}`);
+      }
+    }
+  })(MP);
+  add('静态图片引用全部存在', missing.size === 0, [...missing].slice(0, 4).join('；'));
+}
+
+/* 8. 隐私接口清单（需要在公众平台配置《用户隐私保护指引》） */
+{
+  const hits = [];
+  (function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      if (fs.statSync(p).isDirectory()) {
+        walk(p);
+        continue;
+      }
+      if (!/\.(wxml|js)$/.test(name)) continue;
+      const s = fs.readFileSync(p, 'utf8');
+      for (const api of ['setClipboardData', 'chooseAvatar', 'getUserProfile', 'chooseImage', 'getLocation']) {
+        if (s.includes(api)) hits.push(`${api}（${path.relative(MP, p)}）`);
+      }
+    }
+  })(MP);
+  add(
+    `用到 ${new Set(hits.map((h) => h.split('（')[0])).size} 个需声明的隐私接口`,
+    true,
+    hits.length ? `${[...new Set(hits)].join('、')} —— 公众平台「设置→服务内容声明→用户隐私保护指引」需逐项声明` : '无'
+  );
+}
+
+/* 输出 */
+let failed = 0;
+console.log('');
+for (const r of rows) {
+  if (!r.ok) failed++;
+  console.log(`  ${r.ok ? '✓' : '✗'} ${r.title}`);
+  if (r.detail) console.log(`      ${r.detail}`);
+}
+console.log('');
+if (failed) {
+  console.log(`  ${failed} 项未通过，先处理再上传。`);
+  process.exit(1);
+}
+console.log('  自检通过，可以上传。');
