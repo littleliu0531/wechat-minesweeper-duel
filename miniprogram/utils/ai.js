@@ -228,6 +228,8 @@ function pickRandom(arr) {
  * 否则纯属浪费步数 —— 这是之前困难档棋力反而不如普通档的原因。
  */
 function decide(state, level = 'normal') {
+  // 雷区还没生成（玩家还没点第一下）→ 无盘可下
+  if (!state.numbers) return null;
   const total = state.rows * state.cols;
   const hidden = [];
   for (let i = 0; i < total; i++) {

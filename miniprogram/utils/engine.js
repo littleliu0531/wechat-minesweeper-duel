@@ -41,20 +41,29 @@ function makePlayer() {
 
 /**
  * 开一局
- * @param {object} opt { level, firstIndex, opponent:'human'|'ai'|'timer' }
+ *
+ * 两种用法：
+ *  - `newGame(level, firstIndex)` —— 立刻按 firstIndex 生成雷区（首点保护）
+ *  - `newGame(level)`             —— **不预生成**，等第一次 reveal 时
+ *    以「玩家点的那一格」为安全中心再生成。这样开局不会替玩家翻格子，
+ *    又能保证他点的第一下一定不是雷。
+ *
+ * @param {object} level  LEVELS 里的一档
+ * @param {number} [firstIndex] 首点安全格；不传则延迟生成
  */
 function newGame(level, firstIndex, side = 'A') {
   const total = level.rows * level.cols;
-  const first = Number.isInteger(firstIndex) ? firstIndex : Math.floor(Math.random() * total);
-  const board = createBoard(level.rows, level.cols, level.mines, first);
+  const early = Number.isInteger(firstIndex)
+    ? createBoard(level.rows, level.cols, level.mines, firstIndex)
+    : null;
 
   const state = {
     rows: level.rows,
     cols: level.cols,
     mineCount: level.mines,
     timeLimit: level.timeLimit,
-    numbers: board.numbers,
-    mines: board.mines,
+    numbers: early ? early.numbers : null,   // null = 雷区还没生成（首点之前）
+    mines: early ? early.mines : null,
     revealed: new Array(total).fill(0),
     mineMark: new Array(total).fill(0),
     players: { A: makePlayer(), B: makePlayer() },
@@ -77,6 +86,14 @@ function reveal(state, side, index) {
   if (!(index >= 0 && index < total)) return { ok: false, reason: 'range' };
   if (state.revealed[index]) return { ok: false, reason: 'revealed' };
   if (state.mineMark[index] === 1) return { ok: false, reason: 'flagged' };
+
+  // 首点懒生成：雷区还没生成时，以「这一格」为安全中心生成。
+  // 这一格连同周围 8 格都没有雷 → 第一下一定不是雷，而且会展开一片空白。
+  if (!state.numbers) {
+    const board = createBoard(state.rows, state.cols, state.mineCount, index);
+    state.mines = board.mines;
+    state.numbers = board.numbers;
+  }
 
   const p = state.players[side];
   const isMine = state.numbers[index] === -1;
@@ -205,13 +222,14 @@ function toCells(state, { showAll = false } = {}) {
   const cells = new Array(state.rows * state.cols);
   for (let i = 0; i < cells.length; i++) {
     const isRevealed = !!state.revealed[i];
-    const isMine = state.mines[i] === -1;
+    // 首点之前 mines / numbers 为 null，这里要能安全渲染成「全是未翻开」
+    const isMine = !!(state.mines && state.mines[i] === -1);
     const isFlag = state.mineMark[i] === 1;
 
     if (showAll && isMine) {
       cells[i] = { i, state: 'mine', num: -1 };
     } else if (isRevealed) {
-      const n = state.numbers[i];
+      const n = state.numbers ? state.numbers[i] : -2;
       cells[i] = { i, state: n === 0 ? 'empty' : 'num', num: n };
     } else if (isFlag) {
       cells[i] = { i, state: 'flag', num: -2 };

@@ -85,7 +85,7 @@
     <view class="surrender" bindtap="onExit">退出</view>
   </view>
 
-  <view class="tip muted">长按格子也可快速插旗</view>
+  <view class="tip muted">{{started ? '长按格子也可快速插旗' : '点任意格子开始 · 第一下保证不是雷'}}</view>
 </view>
 
 <!-- 结算浮层 -->
